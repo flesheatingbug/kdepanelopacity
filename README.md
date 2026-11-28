@@ -19,7 +19,7 @@ A small Plasma 6 widget that sets the opacity of the panel it sits on, anywhere 
 
 ![Transparent with no windows, opaque when tiled windows touch the panel](docs/adaptive.png)
 
-*Images and the animation are illustrations drawn for this README, not screenshots.*
+*Images and the animation are illustrations drawn for this README, not screenshots. App and tray icons are from KDE's [Breeze icon theme](https://github.com/KDE/breeze-icons) (LGPL-3.0, see [docs/icons](docs/icons/)).*
 
 Made on CachyOS with Plasma 6.8. It should work on any Plasma 6 desktop.
 

@@ -48,56 +48,93 @@ def wallpaper(w, h, uid):
 '''
 
 
-def panel(w, h, ph, opacity, clock="21:05"):
-    """A bottom panel with made-up app icons and a tray."""
+ICON_DIR = os.path.join(HERE, "icons")
+_icon_cache = {}
+
+
+def icon(name, x, y, size, recolor=None):
+    """Embed a Breeze icon (LGPL-3, see docs/icons/COPYING-ICONS) as an <image>."""
+    import base64
+    import re
+    key = (name, recolor)
+    if key not in _icon_cache:
+        with open(os.path.join(ICON_DIR, name + ".svg")) as f:
+            data = f.read()
+        if recolor:
+            data = re.sub(r"color:\s*#[0-9a-fA-F]{6}", "color:" + recolor, data)
+        _icon_cache[key] = base64.b64encode(data.encode()).decode()
+    return (f'<image x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" '
+            f'href="data:image/svg+xml;base64,{_icon_cache[key]}"/>')
+
+
+# Pinned apps on the taskbar (all Breeze icons); True = running
+TASKBAR = [
+    ("start-here-kde-plasma", False),
+    ("system-file-manager", True),
+    ("internet-web-browser", True),
+    ("utilities-terminal", True),
+    ("plasmadiscover", False),
+    ("kate", False),
+    ("systemsettings", False),
+    ("spectacle", False),
+]
+TRAY = ["klipper-symbolic", "update-none", "network-wired-activated", "audio-volume-high"]
+PANEL_RGB = "#1c1c1f"
+
+
+def panel(w, h, ph, opacity, clock="22:05", date="28/11/2026"):
+    """Windows 11-style centred taskbar like the Windows-Modern KDE theme."""
     y = h - ph
-    colors = ["#5aa9ff", "#ff7a59", "#7bd88f", "#c792ea", "#ffcb6b", "#4dd0e1"]
-    if w < 500:
-        colors = colors[:4]
-    n = len(colors)
-    s = ph * 0.58
-    gap = ph * 0.3
-    total = n * s + (n - 1) * gap
+    apps = TASKBAR if w >= 900 else (TASKBAR[:6] if w >= 500 else TASKBAR[:5])
+    tray = TRAY if w >= 900 else TRAY[1:]
+    s = ph * 0.54
+    gap = ph * 0.36
+    total = len(apps) * s + (len(apps) - 1) * gap
     x0 = (w - total) / 2
-    icons = []
-    for i, c in enumerate(colors):
+    out = [f'<rect x="0" y="{y}" width="{w}" height="{ph}" fill="{PANEL_RGB}" opacity="{opacity:.3f}"/>',
+           f'<rect x="0" y="{y}" width="{w}" height="1" fill="#ffffff" opacity="{0.05 + 0.05*opacity:.3f}"/>']
+    for i, (name, running) in enumerate(apps):
         x = x0 + i * (s + gap)
-        iy = y + (ph - s) / 2
-        icons.append(f'<rect x="{x:.1f}" y="{iy:.1f}" width="{s:.1f}" height="{s:.1f}" rx="{s*0.24:.1f}" fill="{c}"/>')
-        icons.append(f'<rect x="{x+s*0.28:.1f}" y="{iy+s*0.28:.1f}" width="{s*0.44:.1f}" height="{s*0.44:.1f}" rx="{s*0.1:.1f}" fill="#ffffff" opacity="0.55"/>')
-        if i in (0, 2, 3):  # "running" indicator
-            icons.append(f'<rect x="{x+s*0.35:.1f}" y="{y+ph-4:.1f}" width="{s*0.3:.1f}" height="2.5" rx="1.2" fill="#e8e8f0"/>')
-    tray = []
-    dots = 4 if w >= 500 else 0
-    tx = w - ph * (2.6 + dots * 0.45)
-    for i in range(dots):
-        tray.append(f'<circle cx="{tx + i*ph*0.45:.1f}" cy="{y+ph/2:.1f}" r="{ph*0.12:.1f}" fill="#e8e8f0" opacity="0.85"/>')
-    tray.append(f'<text x="{w - ph*0.35:.1f}" y="{y+ph*0.62:.1f}" text-anchor="end" font-family="{FONT}" '
-                f'font-size="{ph*0.3:.1f}" fill="#f0f0f5">{clock}</text>')
-    return f'''
-  <rect x="0" y="{y}" width="{w}" height="{ph}" fill="#202026" opacity="{opacity}"/>
-  <rect x="0" y="{y}" width="{w}" height="1" fill="#ffffff" opacity="{0.12*opacity+0.04:.2f}"/>
-  {"".join(icons)}
-  {"".join(tray)}
-'''
+        iy = y + (ph - s) / 2 - ph * 0.03
+        if name == "start-here-kde-plasma":
+            out.append(icon(name, x, iy, s, recolor="#e6e6e6"))
+        else:
+            out.append(icon(name, x, iy, s))
+        if running:
+            out.append(f'<rect x="{x + s*0.34:.1f}" y="{y + ph - 4:.1f}" width="{s*0.32:.1f}" height="2.4" '
+                       f'rx="1.2" fill="#c8c8d0"/>')
+    if w >= 500:
+        ts = ph * 0.38
+        tx = w - ph * 2.35 - len(tray) * (ts + ph * 0.22)
+        out.append(f'<path d="M{tx - ph*0.38:.1f} {y + ph*0.56:.1f} l{ph*0.1:.1f} {-ph*0.1:.1f} l{ph*0.1:.1f} {ph*0.1:.1f}" '
+                   f'stroke="#e6e6e6" stroke-width="1.4" fill="none"/>')
+        for i, name in enumerate(tray):
+            out.append(icon(name, tx + i * (ts + ph * 0.22), y + (ph - ts) / 2, ts, recolor="#e6e6e6"))
+    out.append(f'<text x="{w - ph*0.3:.1f}" y="{y + ph*0.44:.1f}" text-anchor="end" font-family="{FONT}" '
+               f'font-size="{ph*0.24:.1f}" fill="#e6e6e6">{clock}</text>')
+    out.append(f'<text x="{w - ph*0.3:.1f}" y="{y + ph*0.76:.1f}" text-anchor="end" font-family="{FONT}" '
+               f'font-size="{ph*0.24:.1f}" fill="#bdbdc4">{date}</text>')
+    return "".join(out)
 
 
 def window(x, y, w, h, title, accent, uid):
-    """A generic app window with made-up content."""
-    bar = 30
+    """A generic dark app window with Windows-style caption buttons."""
+    bar = 32
     lines = []
     for i in range(6):
-        lw = w * (0.75 - (i % 3) * 0.15)
-        lines.append(f'<rect x="{x+20}" y="{y+bar+60+i*26}" width="{lw:.0f}" height="10" rx="5" fill="#3a3a46"/>')
+        lw = w * (0.72 - (i % 3) * 0.14)
+        lines.append(f'<rect x="{x+22}" y="{y+bar+62+i*26}" width="{lw:.0f}" height="9" rx="4.5" fill="#34343a"/>')
+    bx = x + w
     return f'''
   <g>
-    <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#26262e"/>
-    <rect x="{x}" y="{y}" width="{w}" height="{bar}" fill="#1d1d24"/>
-    <text x="{x+14}" y="{y+20}" font-family="{FONT}" font-size="13" fill="#c8c8d4">{title}</text>
-    <circle cx="{x+w-18}" cy="{y+15}" r="5" fill="#ff6b6b"/>
-    <circle cx="{x+w-36}" cy="{y+15}" r="5" fill="#ffcb6b"/>
-    <circle cx="{x+w-54}" cy="{y+15}" r="5" fill="#7bd88f"/>
-    <rect x="{x+20}" y="{y+bar+20}" width="{w*0.35:.0f}" height="18" rx="6" fill="{accent}" opacity="0.85"/>
+    <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#232327"/>
+    <rect x="{x}" y="{y}" width="{w}" height="{bar}" fill="#1b1b1e"/>
+    <text x="{x + w/2:.0f}" y="{y+21}" text-anchor="middle" font-family="{FONT}" font-size="12.5" fill="#c9c9d1">{title}</text>
+    <rect x="{bx-120}" y="{y+16}" width="10" height="1.4" fill="#d0d0d6"/>
+    <rect x="{bx-80}" y="{y+11}" width="10" height="10" fill="none" stroke="#d0d0d6" stroke-width="1.3"/>
+    <path d="M{bx-40} {y+11} l10 10 M{bx-30} {y+11} l-10 10" stroke="#d0d0d6" stroke-width="1.3"/>
+    <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#3a3a40"/>
+    <rect x="{x+22}" y="{y+bar+22}" width="{w*0.32:.0f}" height="18" rx="6" fill="{accent}" opacity="0.85"/>
     {"".join(lines)}
   </g>
 '''
@@ -110,19 +147,19 @@ def label(x, y, text, size=22, anchor="start"):
             f'font-family="{FONT}" font-weight="600" font-size="{size}" fill="#ffffff">{text}</text>')
 
 
-def slider(x, y, w, pct, accent="#5aa9ff"):
+def slider(x, y, w, pct, accent="#93a8f4"):
     fill = w * pct / 100
     return f'''
-  <rect x="{x}" y="{y-3}" width="{w}" height="6" rx="3" fill="#44444f"/>
-  <rect x="{x}" y="{y-3}" width="{fill:.1f}" height="6" rx="3" fill="{accent}"/>
-  <circle cx="{x+fill:.1f}" cy="{y}" r="9" fill="#f4f4f8" stroke="{accent}" stroke-width="2"/>
+  <rect x="{x}" y="{y-2}" width="{w}" height="4" rx="2" fill="#4a4a50"/>
+  <rect x="{x}" y="{y-2}" width="{fill:.1f}" height="4" rx="2" fill="{accent}"/>
+  <circle cx="{x+fill:.1f}" cy="{y}" r="8" fill="#2a2a2e" stroke="{accent}" stroke-width="2"/>
 '''
 
 
 def checkbox(x, y, text, on=True, size=14):
-    box = (f'<rect x="{x}" y="{y-12}" width="16" height="16" rx="4" fill="{"#5aa9ff" if on else "none"}" '
-           f'stroke="{"#5aa9ff" if on else "#8a8a99"}" stroke-width="1.5"/>')
-    tick = f'<path d="M{x+4} {y-4} l3 3 l6 -7" stroke="#fff" stroke-width="2" fill="none"/>' if on else ""
+    box = (f'<rect x="{x}" y="{y-12}" width="16" height="16" rx="4" fill="{"#93a8f4" if on else "none"}" '
+           f'stroke="{"#93a8f4" if on else "#8a8a92"}" stroke-width="1.5"/>')
+    tick = f'<path d="M{x+4} {y-4} l3 3 l6 -7" stroke="#1c1c1f" stroke-width="2" fill="none"/>' if on else ""
     return box + tick + f'<text x="{x+26}" y="{y+1}" font-family="{FONT}" font-size="{size}" fill="#dcdce6">{text}</text>'
 
 
@@ -133,7 +170,7 @@ def presets(x, y, w, active):
     for i, v in enumerate(vals):
         bx = x + i * bw
         if v == active:
-            out.append(f'<rect x="{bx+2:.1f}" y="{y-16}" width="{bw-4:.1f}" height="24" rx="5" fill="#5aa9ff" opacity="0.3"/>')
+            out.append(f'<rect x="{bx+4:.1f}" y="{y-16}" width="{bw-8:.1f}" height="24" rx="5" fill="#93a8f4" opacity="0.32"/>')
         out.append(f'<text x="{bx+bw/2:.1f}" y="{y+1}" text-anchor="middle" font-family="{FONT}" font-size="12.5" '
                    f'fill="#dcdce6">{v}%</text>')
     return "".join(out)
@@ -146,9 +183,9 @@ def popup(x, y, normal, maxed):
     return f'''
   <g>
     <rect x="{x+4}" y="{y+6}" width="{w}" height="{h}" rx="12" fill="#000" opacity="0.35"/>
-    <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#25252d" stroke="#3a3a46"/>
-    <text x="{x+p}" y="{y+36}" font-family="{FONT}" font-weight="600" font-size="17" fill="#f2f2f7">Panel opacity</text>
-    <rect x="{x+w-p-40}" y="{y+22}" width="40" height="20" rx="10" fill="#5aa9ff"/>
+    <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#28282c" stroke="#3c3c42"/>
+    <text x="{x+p}" y="{y+36}" font-family="{FONT}" font-weight="600" font-size="16" fill="#f2f2f7">Panel opacity</text>
+    <rect x="{x+w-p-40}" y="{y+22}" width="40" height="20" rx="10" fill="#93a8f4"/>
     <circle cx="{x+w-p-10}" cy="{y+32}" r="7.5" fill="#fff"/>
 
     <text x="{x+p}" y="{y+74}" font-family="{FONT}" font-size="14" fill="#dcdce6">Normal</text>
