@@ -15,13 +15,21 @@ Made on CachyOS with Plasma 6.8. It should work on any Plasma 6 desktop.
 
 ## Install
 
-### Option 1: from the release (easiest)
+### Option 1: download the widget (easiest)
 
-1. Download `panel-opacity.plasmoid` from the [latest release](https://github.com/flesheatingbug/kdepanelopacity/releases/latest).
-2. Install it:
+1. Download **[panel-opacity.plasmoid](https://github.com/flesheatingbug/kdepanelopacity/raw/main/releases/panel-opacity.plasmoid)** (always the latest version).
+   Older versions are in the [`releases/`](releases/) folder.
+
+   Or download and install it from a terminal in one go:
+   ```sh
+   curl -LO https://github.com/flesheatingbug/kdepanelopacity/raw/main/releases/panel-opacity.plasmoid
+   kpackagetool6 -t Plasma/Applet -i panel-opacity.plasmoid
+   ```
+2. If you downloaded it in a browser, install it:
    ```sh
    kpackagetool6 -t Plasma/Applet -i panel-opacity.plasmoid
    ```
+   Or use the GUI: right-click the panel → **Add Widgets…** → **Get New Widgets** → **Install Widget From Local File…**
 3. Right-click your panel and choose **Add Widgets…**, search for **Panel Opacity**, and drag it onto the panel you want to control.
 
 ### Option 2: from source
@@ -150,6 +158,7 @@ package/
     └── ui/
         ├── main.qml           The widget: panel lookup, opacity, blur, popup
         └── configGeneral.qml  The Configure… page
+releases/                      Ready-to-install .plasmoid files
 build.sh                       Builds panel-opacity.plasmoid
 install.sh                     Installs or upgrades from source
 ```
