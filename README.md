@@ -66,7 +66,7 @@ To change the settings, use either of these:
 - **Edit Mode:** right-click the panel and choose **Show Panel Configuration**. The widget's icon appears while you're editing. Click it for the sliders, or hover over it and choose **Configure…**.
 - **Keyboard shortcut (optional):** in **Configure… → Keyboard Shortcuts**, set a key that opens the slider popup from anywhere.
 
-If you'd rather always see the icon, turn on **Show icon in panel** in Configure. With the icon showing:
+If you'd rather always see the icon, tick **Show icon in panel** at the bottom of the popup (or in Configure). With the icon showing:
 
 | Action | What it does |
 | --- | --- |

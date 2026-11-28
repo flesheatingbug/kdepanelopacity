@@ -555,5 +555,12 @@ PlasmoidItem {
                            Math.round(root.currentOpacity * 100))
             }
         }
+
+        PlasmaComponents3.CheckBox {
+            Layout.fillWidth: true
+            text: i18n("Show icon in panel")
+            checked: root.cfg.showIcon
+            onToggled: root.cfg.showIcon = checked
+        }
     }
 }
