@@ -1,0 +1,20 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "flesheatingbug"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Set your panel's opacity anywhere from fully transparent to fully opaque, with an optional separate level when a window is maximised.",
+        "Icon": "preferences-desktop-theme",
+        "Id": "org.flesheatingbug.panelopacity",
+        "License": "GPL-2.0-or-later",
+        "Name": "Panel Opacity",
+        "Version": "1.2.0",
+        "Website": "https://github.com/flesheatingbug/kdepanelopacity",
+        "BugReportUrl": "https://github.com/flesheatingbug/kdepanelopacity/issues"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
