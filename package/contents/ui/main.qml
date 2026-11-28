@@ -32,6 +32,7 @@ PlasmoidItem {
     property Item transBg1: null
     property Item transBg2: null
     property int findAttempts: 0
+    property bool finding: false
 
     readonly property bool controlling: cfg.active && panelRoot !== null
     readonly property bool killBlur: controlling && cfg.disableBlur
@@ -52,6 +53,7 @@ PlasmoidItem {
     Behavior on currentOpacity {
         enabled: root.cfg.animate
         NumberAnimation {
+            id: opacityAnim
             duration: Kirigami.Units.longDuration
             easing.type: Easing.OutCubic
         }
@@ -66,6 +68,7 @@ PlasmoidItem {
                targetPercent, usingMaximized ? i18n(" (window maximised or touching)") : "")
 
     function findPanel() {
+        finding = true;
         // Drop old targets first: the Bindings restore Plasma's own values
         // synchronously, so the background items have their real imagePaths again.
         panelRoot = null;
@@ -104,8 +107,9 @@ PlasmoidItem {
         transBg1 = trans.length > 0 ? trans[0] : null;
         transBg2 = trans.length > 1 ? trans[1] : null;
         panelRoot = (p && solids.length > 0) ? p : null;
+        finding = false;
 
-        if (!panelRoot && findAttempts < 10) {
+        if (!panelRoot && findAttempts < 60) {
             findAttempts++;
             findTimer.restart();
         }
@@ -122,12 +126,20 @@ PlasmoidItem {
 
     Timer {
         id: findTimer
-        interval: 500
+        interval: 1000
         onTriggered: root.findPanel()
     }
 
     Component.onCompleted: findTimer.start()
-    onPanelRootChanged: updateMaximized()
+    onPanelRootChanged: {
+        // The panel view can be rebuilt (screen sleep, monitor change); its old
+        // items get destroyed and this goes null. Go and find the new one.
+        if (!panelRoot && !finding) {
+            findAttempts = 0;
+            findTimer.restart();
+        }
+        updateMaximized();
+    }
     onParentChanged: {
         findAttempts = 0;
         findTimer.restart();
@@ -154,6 +166,62 @@ PlasmoidItem {
         value: root.currentOpacity
         when: root.controlling && root.solidBg2 !== null
         restoreMode: Binding.RestoreBindingOrValue
+    }
+
+    // Panel.qml sets panelOpacity with plain assignments when the panel's state
+    // changes (window touching, floating, opacity mode). That overrides our
+    // Binding, so put it straight back. Also re-check every few seconds as a
+    // safety net in case anything else slips through.
+    Connections {
+        target: root.panelRoot
+        enabled: root.controlling
+        function onPanelOpacityChanged() { root.reassert(); }
+    }
+    Connections {
+        target: root.solidBg1
+        enabled: root.controlling
+        function onOpacityChanged() { root.reassert(); }
+        function onVisibleChanged() { root.reassert(); }
+    }
+    Connections {
+        target: root.solidBg2
+        enabled: root.controlling
+        function onOpacityChanged() { root.reassert(); }
+        function onVisibleChanged() { root.reassert(); }
+    }
+    Timer {
+        interval: 3000
+        repeat: true
+        running: root.controlling
+        onTriggered: root.reassert()
+    }
+
+    function reassert() {
+        if (!controlling || !panelRoot) {
+            return;
+        }
+        if (panelRoot.panelOpacity !== 1) {
+            panelRoot.panelOpacity = 1;
+        }
+        // While animating we leave the value alone; afterwards it must match.
+        if (!opacityAnim.running) {
+            if (solidBg1 && Math.abs(solidBg1.opacity - currentOpacity) > 0.01) {
+                solidBg1.opacity = currentOpacity;
+            }
+            if (solidBg2 && Math.abs(solidBg2.opacity - currentOpacity) > 0.01) {
+                solidBg2.opacity = currentOpacity;
+            }
+        }
+        if (killBlur) {
+            if (panelApplet && panelApplet.backgroundHints !== PlasmaCore.Types.NoBackground) {
+                panelApplet.backgroundHints = PlasmaCore.Types.NoBackground;
+            }
+            const fix = (item, path) => { if (item && item.imagePath !== path) item.imagePath = path; };
+            fix(solidBg1, "solid/widgets/panel-background");
+            fix(solidBg2, "solid/widgets/panel-background");
+            fix(transBg1, "widgets/panel-background");
+            fix(transBg2, "widgets/panel-background");
+        }
     }
 
     // --- Blur override ------------------------------------------------------
