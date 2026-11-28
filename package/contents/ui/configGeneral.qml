@@ -10,6 +10,7 @@ KCM.SimpleKCM {
     property bool cfg_active
     property int cfg_normalOpacity
     property bool cfg_adaptive
+    property bool cfg_includeTouching
     property int cfg_maximizedOpacity
     property int cfg_wheelStep
     property bool cfg_animate
@@ -44,6 +45,13 @@ KCM.SimpleKCM {
             text: i18n("Use a different opacity when a window is maximised")
             checked: page.cfg_adaptive
             onToggled: page.cfg_adaptive = checked
+        }
+
+        QQC2.CheckBox {
+            enabled: page.cfg_active && page.cfg_adaptive
+            text: i18n("Also when a window touches the panel (tiled or snapped)")
+            checked: page.cfg_includeTouching
+            onToggled: page.cfg_includeTouching = checked
         }
 
         RowLayout {

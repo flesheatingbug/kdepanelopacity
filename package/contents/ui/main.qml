@@ -63,7 +63,7 @@ PlasmoidItem {
     toolTipSubText: !panelRoot ? i18n("Not on a panel")
         : !cfg.active ? i18n("Off — Plasma's own setting is in use")
         : i18n("%1%%2\nScroll to adjust, middle-click to turn off",
-               targetPercent, usingMaximized ? i18n(" (window maximised)") : "")
+               targetPercent, usingMaximized ? i18n(" (window maximised or touching)") : "")
 
     function findPanel() {
         // Drop old targets first: the Bindings restore Plasma's own values
@@ -127,6 +127,7 @@ PlasmoidItem {
     }
 
     Component.onCompleted: findTimer.start()
+    onPanelRootChanged: updateMaximized()
     onParentChanged: {
         findAttempts = 0;
         findTimer.restart();
@@ -210,6 +211,28 @@ PlasmoidItem {
         onCountChanged: root.updateMaximized()
     }
 
+    // True if the window's edge reaches the panel (tiled or snapped windows).
+    function touchesPanel(g) {
+        if (!g || !panelRoot) {
+            return false;
+        }
+        const scr = Plasmoid.containment.screenGeometry;
+        const vertical = Plasmoid.formFactor === PlasmaCore.Types.Vertical;
+        const thickness = vertical ? panelRoot.width : panelRoot.height;
+        const reach = thickness + Kirigami.Units.gridUnit; // allow small tiling gaps
+        switch (Plasmoid.location) {
+        case PlasmaCore.Types.BottomEdge:
+            return g.y + g.height >= scr.y + scr.height - reach;
+        case PlasmaCore.Types.TopEdge:
+            return g.y <= scr.y + reach;
+        case PlasmaCore.Types.LeftEdge:
+            return g.x <= scr.x + reach;
+        case PlasmaCore.Types.RightEdge:
+            return g.x + g.width >= scr.x + scr.width - reach;
+        }
+        return false;
+    }
+
     function updateMaximized() {
         if (!cfg.adaptive) {
             windowMaximized = false;
@@ -225,6 +248,11 @@ PlasmoidItem {
                 windowMaximized = true;
                 return;
             }
+            if (cfg.includeTouching
+                    && touchesPanel(tasksModel.data(idx, TaskManager.AbstractTasksModel.Geometry))) {
+                windowMaximized = true;
+                return;
+            }
         }
         windowMaximized = false;
     }
@@ -232,6 +260,7 @@ PlasmoidItem {
     Connections {
         target: root.cfg
         function onAdaptiveChanged() { root.updateMaximized(); }
+        function onIncludeTouchingChanged() { root.updateMaximized(); }
     }
 
     // --- Panel icon --------------------------------------------------------
@@ -386,9 +415,18 @@ PlasmoidItem {
                 onToggled: root.cfg.adaptive = checked
             }
 
+            PlasmaComponents3.CheckBox {
+                visible: root.cfg.adaptive
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.gridUnit
+                text: i18n("…or touches the panel (tiled windows)")
+                checked: root.cfg.includeTouching
+                onToggled: root.cfg.includeTouching = checked
+            }
+
             OpacityRow {
                 visible: root.cfg.adaptive
-                title: i18n("Window maximised")
+                title: root.cfg.includeTouching ? i18n("Window maximised or touching") : i18n("Window maximised")
                 key: "maximizedOpacity"
             }
 
@@ -404,7 +442,7 @@ PlasmoidItem {
                 opacity: 0.6
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.WordWrap
-                text: root.usingMaximized ? i18n("Using the maximised level right now.")
+                text: root.usingMaximized ? i18n("A window is maximised or touching — using that level.")
                                           : i18n("Using the normal level right now.")
             }
         }

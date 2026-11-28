@@ -3,7 +3,7 @@
 A small Plasma 6 widget that sets the opacity of the panel it sits on, anywhere from **0% (fully transparent)** to **100% (fully opaque)**. Plasma's own setting only offers Opaque, Translucent or Adaptive.
 
 - Opacity slider from 0–100%, with 0/25/50/75/100% presets
-- A **separate opacity for when a window is maximised** or fullscreen (optional), like Plasma's Adaptive mode but with levels you choose
+- A **separate opacity for when a window is maximised, fullscreen, or tiled against the panel** (optional), like Plasma's Adaptive mode but with levels you choose
 - Option to **turn off the blur** behind the panel, so low opacity looks like clear glass instead of frosted glass
 - **No icon in the panel** by default, so the widget takes up no space
 - Scroll and middle-click controls when the icon is shown
@@ -83,6 +83,7 @@ The front square of the icon fills to show the current opacity.
 | Controlled by this widget | On | Turn this off to hand control back to Plasma |
 | Opacity | 60% | The normal panel opacity |
 | Use a different opacity when a window is maximised | On | Switches to a second level when a maximised or fullscreen window is on the same screen, desktop and activity |
+| Also when a window touches the panel | On | Counts tiled or snapped windows whose edge reaches the panel (small tiling gaps are allowed) |
 | When maximised | 100% | The opacity used while a window is maximised |
 | Turn off blur behind the panel | On | Removes the blur, and the background contrast effect, from behind the panel |
 | Scroll wheel step | 5% | How much one scroll notch changes the opacity |
@@ -117,7 +118,7 @@ That's a side effect of **Turn off blur**, because plasmashell skips the shadow 
 The widget can only switch blur *off*. Blur needs the KWin **Blur** desktop effect (System Settings → Desktop Effects), and your Plasma theme has to allow it.
 
 **The maximised level doesn't switch**
-It only counts windows on the same screen as the panel, on the current virtual desktop and activity, and not minimised.
+It only counts windows on the same screen as the panel, on the current virtual desktop and activity, and not minimised. For tiled windows, make sure **Also when a window touches the panel** is ticked. A window counts as touching if its edge is within about one line-height of the panel.
 
 **Seeing errors**
 Run this, then remove and re-add the widget:

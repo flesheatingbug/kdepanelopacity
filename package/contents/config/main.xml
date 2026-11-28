@@ -15,6 +15,9 @@
         <entry name="adaptive" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="includeTouching" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="maximizedOpacity" type="Int">
             <default>100</default>
             <min>0</min>
