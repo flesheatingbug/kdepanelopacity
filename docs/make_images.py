@@ -251,7 +251,7 @@ def main():
 
     # 2) Hero: transparent panel with the popup open
     W, H, PH = 1280, 720, 48
-    body = wallpaper(W, H, "a") + panel(W, H, PH, 0.30) + popup(W - 380, H - PH - 412, 30, 100)
+    body = wallpaper(W, H, "a") + panel(W, H, PH, 0.30) + popup(int(W * 0.36) - 180, H - PH - 404, 30, 100)
     body += label(40, 66, "Panel at 30% — wallpaper shows through, no blur")
     render("hero", W, H, body)
 
@@ -314,9 +314,10 @@ def demo_frames(fps=12):
         body += panel(W, H, PH, opacity_pct / 100)
         if pop is not None:
             normal, alpha = pop
-            body += f'<g opacity="{alpha:.2f}">' + popup(W - 380, H - PH - 412, int(round(normal)), HIGH) + '</g>'
+            body += f'<g opacity="{alpha:.2f}">' + popup(int(W * 0.36) - 180, H - PH - 404, int(round(normal)), HIGH) + '</g>'
         if caption:
-            body += label(40, H - PH - 34, caption)
+            # bottom-right, clear of the popup (left of centre) and the window titles
+            body += label(W - 52 - len(caption) * 22 * 0.56, H - PH - 34, caption)
         return body
 
     seq = []
