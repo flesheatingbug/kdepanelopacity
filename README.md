@@ -133,7 +133,7 @@ The widget can only switch blur *off*. Blur needs the KWin **Blur** desktop effe
 It only counts windows on the same screen as the panel, on the current virtual desktop and activity, and not minimised. While **Show Desktop** (Meta+D) is active, windows are ignored, so the normal level is used. For tiled windows, make sure **Also when a window touches the panel** is ticked. A window counts as touching if its edge is within about one line-height of the panel.
 
 **Checking what the widget sees**
-Click the small grey hint line in the popup ("Using the normal level right now.") to show a status line: whether the widget found the panel, how many windows it can see, and whether it thinks a window is maximised or touching the panel. If the panel isn't changing when you expect, open the popup and check that line.
+The small grey status line at the bottom of the popup shows whether the widget found the panel, how many windows it can see, and whether it thinks a window is maximised or touching the panel. If the panel isn't changing when you expect, open the popup and check that line.
 
 **Seeing errors**
 Run this, then remove and re-add the widget:
@@ -173,8 +173,6 @@ package/
     │   └── config.qml         Settings page list
     └── ui/
         ├── main.qml           The widget: panel lookup, opacity, blur, popup
-        ├── LevelRow.qml       Popup row: label, value, slider, presets
-        ├── CleanSlider.qml    The minimal slider used in the popup
         ├── ShowingDesktop.qml Watches Show Desktop (Meta+D)
         └── configGeneral.qml  The Configure… page
 releases/                      Ready-to-install .plasmoid files

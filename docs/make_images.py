@@ -176,36 +176,82 @@ def presets(x, y, w, active):
     return "".join(out)
 
 
-def popup(x, y, normal, maxed):
-    w, h = 360, 400
-    p = 22
-    iw = w - 2 * p
-    return f'''
-  <g>
-    <rect x="{x+4}" y="{y+6}" width="{w}" height="{h}" rx="12" fill="#000" opacity="0.35"/>
-    <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#28282c" stroke="#3c3c42"/>
-    <text x="{x+p}" y="{y+36}" font-family="{FONT}" font-weight="600" font-size="16" fill="#f2f2f7">Panel opacity</text>
-    <rect x="{x+w-p-40}" y="{y+22}" width="40" height="20" rx="10" fill="#93a8f4"/>
-    <circle cx="{x+w-p-10}" cy="{y+32}" r="7.5" fill="#fff"/>
+POPUP_F = 0.45            # scale from the measured screenshot (crop px) to image units
+POPUP_W = 1135 * POPUP_F
+POPUP_H = 655 * POPUP_F
 
-    <text x="{x+p}" y="{y+74}" font-family="{FONT}" font-size="14" fill="#dcdce6">Normal</text>
-    <text x="{x+w-p}" y="{y+74}" text-anchor="end" font-family="{FONT}" font-weight="700" font-size="14" fill="#f2f2f7">{normal}%</text>
-    {slider(x+p, y+96, iw, normal)}
-    {presets(x+p, y+128, iw, normal)}
 
-    {checkbox(x+p, y+168, "Different level when a window is maximised")}
-    {checkbox(x+p+20, y+196, "…or touches the panel (tiled windows)")}
+def popup(x, y, normal, maxed, maxed_active=False, status=None):
+    """The widget's real popup (standard Plasma controls, Windows-Modern dark
+    theme), laid out from measurements of a screenshot of it."""
+    f = POPUP_F
+    def X(v): return x + (v - 25) * f
+    def Y(v): return y + (v - 25) * f
+    fs = lambda v: v * f
+    text, dim, pill, line = "#e4e4ea", "#73737d", "#bcc5ee", "#6c6d75"
+    out = [f'<rect x="{x}" y="{y}" width="{POPUP_W:.1f}" height="{POPUP_H:.1f}" rx="{fs(10):.1f}" fill="#15171d"/>',
+           f'<rect x="{x}" y="{y + POPUP_H - fs(12):.1f}" width="{POPUP_W:.1f}" height="{fs(12):.1f}" fill="#15171d"/>']
 
-    <text x="{x+p}" y="{y+232}" font-family="{FONT}" font-size="14" fill="#dcdce6">Window maximised or touching</text>
-    <text x="{x+w-p}" y="{y+232}" text-anchor="end" font-family="{FONT}" font-weight="700" font-size="14" fill="#f2f2f7">{maxed}%</text>
-    {slider(x+p, y+254, iw, maxed)}
-    {presets(x+p, y+286, iw, maxed)}
+    def t(xv, yv, s_, size, color=text, anchor="start", weight="400"):
+        out.append(f'<text x="{X(xv):.1f}" y="{Y(yv):.1f}" text-anchor="{anchor}" font-family="{FONT}" '
+                   f'font-weight="{weight}" font-size="{fs(size):.1f}" fill="{color}">{s_}</text>')
 
-    {checkbox(x+p, y+326, "Turn off blur behind the panel")}
-    <text x="{x+p}" y="{y+352}" font-family="{FONT}" font-size="11.5" fill="#9a9aa8">Using the normal level right now.</text>
-    {checkbox(x+p, y+382, "Show icon in panel", on=False)}
-  </g>
-'''
+    def slider_(yv, pct):
+        x0, x1 = 48, 1138
+        hx = x0 + (x1 - x0) * pct / 100
+        out.append(f'<rect x="{X(x0):.1f}" y="{Y(yv) - fs(1.5):.1f}" width="{(x1-x0)*f:.1f}" height="{fs(3):.1f}" fill="{line}"/>')
+        if pct > 0:
+            out.append(f'<rect x="{X(x0):.1f}" y="{Y(yv) - fs(2.5):.1f}" width="{(hx-x0)*f:.1f}" height="{fs(5):.1f}" '
+                       f'rx="{fs(2.5):.1f}" fill="{pill}"/>')
+        out.append(f'<circle cx="{X(hx):.1f}" cy="{Y(yv):.1f}" r="{fs(12):.1f}" fill="#212229" stroke="#3a3b44" stroke-width="{fs(2):.1f}"/>')
+
+    def presets_(yv, active):
+        centres = [121, 321, 545, 767, 1015]
+        cells = [(35, 210), (230, 412), (455, 635), (677, 857), (878, 1153)]
+        for v, cx, (c0, c1) in zip([0, 25, 50, 75, 100], centres, cells):
+            if v == active:
+                out.append(f'<rect x="{X(c0):.1f}" y="{Y(yv - 26):.1f}" width="{(c1-c0)*f:.1f}" height="{fs(52):.1f}" '
+                           f'rx="{fs(9):.1f}" fill="{pill}"/>')
+                t(cx, yv + 9, f"{v}%", 25, "#d8ddf6", "middle")
+            else:
+                t(cx, yv + 9, f"{v}%", 25, text, "middle")
+
+    def check_(x0, yv, label):
+        out.append(f'<rect x="{X(x0):.1f}" y="{Y(yv - 15):.1f}" width="{fs(30):.1f}" height="{fs(30):.1f}" rx="{fs(4):.1f}" '
+                   f'fill="#2a2c36" stroke="#6f7286" stroke-width="{fs(2):.1f}"/>')
+        out.append(f'<path d="M{X(x0+7):.1f} {Y(yv):.1f} l{fs(6):.1f} {fs(7):.1f} l{fs(11):.1f} {fs(-14):.1f}" '
+                   f'stroke="#c9cff0" stroke-width="{fs(3):.1f}" fill="none" stroke-linecap="round"/>')
+        t(x0 + 40, yv + 9, label, 26)
+
+    def empty_check_(x0, yv, label):
+        out.append(f'<rect x="{X(x0):.1f}" y="{Y(yv - 15):.1f}" width="{fs(30):.1f}" height="{fs(30):.1f}" rx="{fs(4):.1f}" '
+                   f'fill="#1d1f27" stroke="#5a5c68" stroke-width="{fs(2):.1f}"/>')
+        t(x0 + 40, yv + 9, label, 26)
+
+    # Title + switch (on)
+    t(35, 68, "Panel opacity", 30)
+    out.append(f'<rect x="{X(1073):.1f}" y="{Y(41):.1f}" width="{fs(72):.1f}" height="{fs(30):.1f}" rx="{fs(15):.1f}" fill="#6c7189"/>')
+    out.append(f'<circle cx="{X(1124):.1f}" cy="{Y(56):.1f}" r="{fs(20):.1f}" fill="#1c1d24" stroke="#2c2e38" stroke-width="{fs(2):.1f}"/>')
+
+    t(35, 122, "Normal", 26)
+    t(1152, 122, f"{normal}%", 26, text, "end", "700")
+    slider_(143, normal)
+    presets_(185, normal)
+
+    check_(35, 245, "Different level when a window is maximised")
+    check_(70, 297, "…or touches the panel (tiled windows)")
+
+    t(35, 357, "Window maximised or touching", 26)
+    t(1152, 357, f"{maxed}%", 26, text, "end", "700")
+    slider_(379, maxed)
+    presets_(421, maxed)
+
+    check_(35, 481, "Turn off blur behind the panel")
+    t(35, 536, "A window is maximised or touching — using that level." if maxed_active
+          else "Using the normal level right now.", 22, dim)
+    t(35, 584, status or f"Status: panel found · 0 windows · maximised no · touching no · show desktop off · now {normal}%", 22, dim)
+    empty_check_(35, 632, "Show icon in panel")
+    return "".join(out)
 
 
 def logo(size, x=0, y=0, uid="L"):
@@ -251,7 +297,7 @@ def main():
 
     # 2) Hero: transparent panel with the popup open
     W, H, PH = 1280, 720, 48
-    body = wallpaper(W, H, "a") + panel(W, H, PH, 0.30) + popup(int(W * 0.36) - 180, H - PH - 404, 30, 100)
+    body = wallpaper(W, H, "a") + panel(W, H, PH, 0.30) + popup(int(W * 0.36) - 200, H - PH - POPUP_H, 30, 100)
     body += label(40, 66, "Panel at 30% — wallpaper shows through, no blur")
     render("hero", W, H, body)
 
@@ -314,7 +360,7 @@ def demo_frames(fps=12):
         body += panel(W, H, PH, opacity_pct / 100)
         if pop is not None:
             normal, alpha = pop
-            body += f'<g opacity="{alpha:.2f}">' + popup(int(W * 0.36) - 180, H - PH - 404, int(round(normal)), HIGH) + '</g>'
+            body += f'<g opacity="{alpha:.2f}">' + popup(int(W * 0.36) - 200, H - PH - POPUP_H, int(round(normal)), HIGH) + '</g>'
         if caption:
             # bottom-right, clear of the popup (left of centre) and the window titles
             body += label(W - 52 - len(caption) * 22 * 0.56, H - PH - 34, caption)
