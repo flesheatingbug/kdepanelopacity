@@ -49,7 +49,10 @@ PlasmoidItem {
     property bool windowMaximized: false
     // Plasma's own flag (what its Adaptive mode uses); true when a window touches the panel
     readonly property bool plasmaTouching: panelRoot !== null && panelRoot.touchingWindow === true
-    readonly property bool windowTrigger: windowMaximized || (cfg.includeTouching && plasmaTouching)
+    // Meta+D (Show Desktop) hides windows without minimising them; ignore them then.
+    readonly property bool showingDesktop: showDesktopWatcher.item ? showDesktopWatcher.item.showing : false
+    readonly property bool windowTrigger: !showingDesktop
+        && (windowMaximized || (cfg.includeTouching && plasmaTouching))
     property int windowsSeen: 0
     readonly property bool usingMaximized: cfg.adaptive && windowTrigger
     readonly property int targetPercent: usingMaximized ? cfg.maximizedOpacity : cfg.normalOpacity
@@ -272,6 +275,11 @@ PlasmoidItem {
     }
 
     // --- Maximised-window detection -----------------------------------------
+    Loader {
+        id: showDesktopWatcher
+        source: "ShowingDesktop.qml"
+    }
+
     TaskManager.VirtualDesktopInfo { id: virtualDesktopInfo }
     TaskManager.ActivityInfo { id: activityInfo }
 
@@ -538,11 +546,12 @@ PlasmoidItem {
                 opacity: 0.45
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.WordWrap
-                text: i18n("Status: panel %1 · %2 windows · maximised %3 · touching %4 · now %5%",
+                text: i18n("Status: panel %1 · %2 windows · maximised %3 · touching %4 · show desktop %5 · now %6%",
                            root.panelRoot ? i18n("found") : i18n("NOT found"),
                            root.windowsSeen,
                            root.windowMaximized ? i18n("yes") : i18n("no"),
                            root.plasmaTouching ? i18n("yes") : i18n("no"),
+                           !showDesktopWatcher.item ? i18n("n/a") : (root.showingDesktop ? i18n("on") : i18n("off")),
                            Math.round(root.currentOpacity * 100))
             }
         }

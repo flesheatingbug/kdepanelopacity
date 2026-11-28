@@ -118,7 +118,7 @@ That's a side effect of **Turn off blur**, because plasmashell skips the shadow 
 The widget can only switch blur *off*. Blur needs the KWin **Blur** desktop effect (System Settings → Desktop Effects), and your Plasma theme has to allow it.
 
 **The maximised level doesn't switch**
-It only counts windows on the same screen as the panel, on the current virtual desktop and activity, and not minimised. For tiled windows, make sure **Also when a window touches the panel** is ticked. A window counts as touching if its edge is within about one line-height of the panel.
+It only counts windows on the same screen as the panel, on the current virtual desktop and activity, and not minimised. While **Show Desktop** (Meta+D) is active, windows are ignored, so the normal level is used. For tiled windows, make sure **Also when a window touches the panel** is ticked. A window counts as touching if its edge is within about one line-height of the panel.
 
 **Checking what the widget sees**
 The popup's last line shows its status: whether it found the panel, how many windows it can see, and whether it thinks a window is maximised or touching the panel (Plasma's own flag). If the panel isn't changing when you expect, open the popup and check that line.
@@ -161,6 +161,7 @@ package/
     │   └── config.qml         Settings page list
     └── ui/
         ├── main.qml           The widget: panel lookup, opacity, blur, popup
+        ├── ShowingDesktop.qml Watches Show Desktop (Meta+D)
         └── configGeneral.qml  The Configure… page
 releases/                      Ready-to-install .plasmoid files
 build.sh                       Builds panel-opacity.plasmoid

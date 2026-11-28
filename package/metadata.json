@@ -11,7 +11,7 @@
         "Id": "org.flesheatingbug.panelopacity",
         "License": "GPL-2.0-or-later",
         "Name": "Panel Opacity",
-        "Version": "1.4.0",
+        "Version": "1.4.1",
         "Website": "https://github.com/flesheatingbug/kdepanelopacity",
         "BugReportUrl": "https://github.com/flesheatingbug/kdepanelopacity/issues"
     },
