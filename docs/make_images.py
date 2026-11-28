@@ -247,3 +247,107 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# Animated demo GIF
+# ---------------------------------------------------------------------------
+def ease(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def demo_frames(fps=12):
+    """Yield (svg_body, caption) per frame."""
+    W, H, PH = 1280, 720, 48
+    LOW, HIGH = 30, 100
+
+    def frame(opacity_pct, slide=None, pop=None, caption=""):
+        body = wallpaper(W, H, "d")
+        if slide is not None:  # 0 = off-screen, 1 = tiled in place
+            k = ease(slide)
+            lx = lerp(-W / 2 - 20, 0, k)
+            rx = lerp(W + 20, W / 2, k)
+            body += window(lx, 0, W // 2, H - PH, "Files", "#5aa9ff", "g1")
+            body += window(rx, 0, W // 2, H - PH, "Editor", "#c792ea", "g2")
+        body += panel(W, H, PH, opacity_pct / 100)
+        if pop is not None:
+            normal, alpha = pop
+            body += f'<g opacity="{alpha:.2f}">' + popup(W - 380, H - PH - 412, int(round(normal)), HIGH) + '</g>'
+        if caption:
+            body += label(40, H - PH - 34, caption)
+        return body
+
+    seq = []
+    def hold(n, *a, **k):
+        for _ in range(n):
+            seq.append(frame(*a, **k))
+
+    s = fps
+    # 1. empty desktop
+    hold(int(s * 1.4), LOW, caption="No windows: panel at 30%")
+    # 2. windows tile in
+    for i in range(int(s * 0.9)):
+        seq.append(frame(LOW, slide=i / (s * 0.9 - 1), caption="Tiling two windows…"))
+    # 3. panel fades up
+    for i in range(int(s * 0.6)):
+        seq.append(frame(lerp(LOW, HIGH, ease(i / (s * 0.6 - 1))), slide=1,
+                         caption="Tiled windows touch it: 100%"))
+    hold(int(s * 1.4), HIGH, slide=1, caption="Tiled windows touch it: 100%")
+    # 4. windows leave, panel fades down
+    for i in range(int(s * 0.9)):
+        t = i / (s * 0.9 - 1)
+        seq.append(frame(lerp(HIGH, LOW, ease(t)), slide=1 - t, caption="Back to 30%"))
+    hold(int(s * 0.8), LOW, caption="Back to 30%")
+    # 5. popup appears, slider drags 30 -> 0 -> 70 -> 30
+    for i in range(int(s * 0.4)):
+        seq.append(frame(LOW, pop=(LOW, ease(i / (s * 0.4 - 1))), caption="Drag to any level"))
+    path = [(LOW, 0), (0, 0.9), (70, 1.4), (LOW, 0.9)]
+    cur = LOW
+    for target, dur in path[1:]:
+        n = max(1, int(s * dur))
+        start = cur
+        for i in range(n):
+            v = lerp(start, target, ease(i / (n - 1) if n > 1 else 1))
+            seq.append(frame(v, pop=(v, 1), caption=f"Drag to any level: {int(round(v))}%"))
+        cur = target
+        hold(int(s * 0.35), cur, pop=(cur, 1), caption=f"Drag to any level: {cur}%")
+    for i in range(int(s * 0.4)):
+        seq.append(frame(LOW, pop=(LOW, 1 - ease(i / (s * 0.4 - 1))), caption="Drag to any level: 30%"))
+    return seq, W, H
+
+
+def make_gif(scale=0.75, fps=12):
+    import tempfile
+    from PIL import Image
+    seq, W, H = demo_frames(fps)
+    ow, oh = int(W * scale), int(H * scale)
+    frames = []
+    with tempfile.TemporaryDirectory() as td:
+        for i, body in enumerate(seq):
+            sp = os.path.join(td, f"{i:04d}.svg")
+            pp = os.path.join(td, f"{i:04d}.png")
+            with open(sp, "w") as f:
+                f.write(svg(W, H, body))
+            subprocess.run(["rsvg-convert", "-w", str(ow), "-h", str(oh), "-o", pp, sp], check=True)
+            frames.append(Image.open(pp).convert("RGB"))
+    # One shared palette, built from a sample of every scene, keeps the file
+    # small and avoids colour flicker between frames.
+    sample = frames[::6]
+    sheet = Image.new("RGB", (ow, oh * len(sample)))
+    for k, f in enumerate(sample):
+        sheet.paste(f, (0, oh * k))
+    base = sheet.quantize(colors=255, method=Image.Quantize.MEDIANCUT, kmeans=2)
+    pal = [f.quantize(palette=base, dither=Image.Dither.FLOYDSTEINBERG) for f in frames]
+    out = os.path.join(HERE, "demo.gif")
+    pal[0].save(out, save_all=True, append_images=pal[1:], duration=int(1000 / fps),
+                loop=0, optimize=True, disposal=1)
+    print("wrote", out, len(frames), "frames")
+
+
+if __name__ == "__main__" and os.environ.get("MAKE_GIF", "1") == "1":
+    make_gif()

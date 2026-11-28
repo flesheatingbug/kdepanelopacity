@@ -2,7 +2,7 @@
 
 # Panel Opacity for KDE Plasma 6
 
-![Panel at 30% opacity with the Panel Opacity popup open](docs/hero.png)
+![Demo: the panel fades to opaque when windows tile against it, then the slider sets any level](docs/demo.gif)
 
 A small Plasma 6 widget that sets the opacity of the panel it sits on, anywhere from **0% (fully transparent)** to **100% (fully opaque)**. Plasma's own setting only offers Opaque, Translucent or Adaptive.
 
@@ -13,11 +13,13 @@ A small Plasma 6 widget that sets the opacity of the panel it sits on, anywhere 
 - Scroll and middle-click controls when the icon is shown
 - Fully reversible: turn it off or remove it and Plasma's own settings come back, with no restart
 
+![Panel at 30% opacity with the Panel Opacity popup open](docs/hero.png)
+
 ![The same panel at 0%, 50% and 100%](docs/range.png)
 
 ![Transparent with no windows, opaque when tiled windows touch the panel](docs/adaptive.png)
 
-*Images are illustrations drawn for this README, not screenshots.*
+*Images and the animation are illustrations drawn for this README, not screenshots.*
 
 Made on CachyOS with Plasma 6.8. It should work on any Plasma 6 desktop.
 
@@ -174,7 +176,7 @@ package/
         ├── ShowingDesktop.qml Watches Show Desktop (Meta+D)
         └── configGeneral.qml  The Configure… page
 releases/                      Ready-to-install .plasmoid files
-docs/                          README images (regenerate with python3 docs/make_images.py)
+docs/                          README images and demo.gif (regenerate with python3 docs/make_images.py)
 build.sh                       Builds panel-opacity.plasmoid
 install.sh                     Installs or upgrades from source
 ```
