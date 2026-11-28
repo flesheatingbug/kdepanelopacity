@@ -427,56 +427,21 @@ PlasmoidItem {
     }
 
     // --- Popup ---------------------------------------------------------------
-    component OpacityRow: ColumnLayout {
-        id: row
-        property string title
-        property string key
-        spacing: 0
-        Layout.fillWidth: true
-
-        RowLayout {
-            Layout.fillWidth: true
-            PlasmaComponents3.Label {
-                text: row.title
-                Layout.fillWidth: true
-            }
-            PlasmaComponents3.Label {
-                text: i18n("%1%", root.cfg[row.key])
-                font.bold: true
-            }
-        }
-        PlasmaComponents3.Slider {
-            Layout.fillWidth: true
-            from: 0; to: 100; stepSize: 1
-            value: root.cfg[row.key]
-            onMoved: root.cfg[row.key] = Math.round(value)
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 0
-            Repeater {
-                model: [0, 25, 50, 75, 100]
-                PlasmaComponents3.ToolButton {
-                    required property int modelData
-                    Layout.fillWidth: true
-                    text: i18n("%1%", modelData)
-                    checked: root.cfg[row.key] === modelData
-                    onClicked: root.cfg[row.key] = modelData
-                }
-            }
-        }
-    }
+    property bool showDetails: false
 
     fullRepresentation: ColumnLayout {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 17
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 15
         spacing: Kirigami.Units.largeSpacing
 
+        // Title + master switch
         RowLayout {
             Layout.fillWidth: true
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
             PlasmaExtras.Heading {
                 level: 4
                 text: i18n("Panel opacity")
+                font.weight: Font.DemiBold
                 Layout.fillWidth: true
             }
             PlasmaComponents3.Switch {
@@ -498,61 +463,80 @@ PlasmoidItem {
             enabled: root.cfg.active
             spacing: Kirigami.Units.largeSpacing
 
-            OpacityRow {
+            LevelRow {
                 title: i18n("Normal")
-                key: "normalOpacity"
+                value: root.cfg.normalOpacity
+                onPicked: (v) => root.cfg.normalOpacity = v
             }
 
-            PlasmaComponents3.CheckBox {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: i18n("Different level when a window is maximised")
-                checked: root.cfg.adaptive
-                onToggled: root.cfg.adaptive = checked
+                spacing: 0
+                PlasmaComponents3.CheckBox {
+                    Layout.fillWidth: true
+                    text: i18n("Different level when a window is maximised")
+                    checked: root.cfg.adaptive
+                    onToggled: root.cfg.adaptive = checked
+                }
+                PlasmaComponents3.CheckBox {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.gridUnit
+                    enabled: root.cfg.adaptive
+                    text: i18n("…or touches the panel (tiled windows)")
+                    checked: root.cfg.includeTouching
+                    onToggled: root.cfg.includeTouching = checked
+                }
             }
 
-            PlasmaComponents3.CheckBox {
-                visible: root.cfg.adaptive
-                Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.gridUnit
-                text: i18n("…or touches the panel (tiled windows)")
-                checked: root.cfg.includeTouching
-                onToggled: root.cfg.includeTouching = checked
-            }
-
-            OpacityRow {
+            LevelRow {
                 visible: root.cfg.adaptive
                 title: root.cfg.includeTouching ? i18n("Window maximised or touching") : i18n("Window maximised")
-                key: "maximizedOpacity"
+                value: root.cfg.maximizedOpacity
+                onPicked: (v) => root.cfg.maximizedOpacity = v
             }
 
-            PlasmaComponents3.CheckBox {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: i18n("Turn off blur behind the panel")
-                checked: root.cfg.disableBlur
-                onToggled: root.cfg.disableBlur = checked
-            }
+                spacing: Kirigami.Units.smallSpacing
 
-            PlasmaComponents3.Label {
-                Layout.fillWidth: true
-                opacity: 0.6
-                font: Kirigami.Theme.smallFont
-                wrapMode: Text.WordWrap
-                text: root.usingMaximized ? i18n("A window is maximised or touching — using that level.")
-                                          : i18n("Using the normal level right now.")
-            }
+                PlasmaComponents3.CheckBox {
+                    Layout.fillWidth: true
+                    text: i18n("Turn off blur behind the panel")
+                    checked: root.cfg.disableBlur
+                    onToggled: root.cfg.disableBlur = checked
+                }
 
-            PlasmaComponents3.Label {
-                Layout.fillWidth: true
-                opacity: 0.45
-                font: Kirigami.Theme.smallFont
-                wrapMode: Text.WordWrap
-                text: i18n("Status: panel %1 · %2 windows · maximised %3 · touching %4 · show desktop %5 · now %6%",
-                           root.panelRoot ? i18n("found") : i18n("NOT found"),
-                           root.windowsSeen,
-                           root.windowMaximized ? i18n("yes") : i18n("no"),
-                           root.plasmaTouching ? i18n("yes") : i18n("no"),
-                           !showDesktopWatcher.item ? i18n("n/a") : (root.showingDesktop ? i18n("on") : i18n("off")),
-                           Math.round(root.currentOpacity * 100))
+                // Quiet hint; click it to show what the widget is detecting.
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    opacity: hintArea.containsMouse ? 0.8 : 0.55
+                    font: Kirigami.Theme.smallFont
+                    wrapMode: Text.WordWrap
+                    text: root.usingMaximized ? i18n("A window is maximised or touching — using that level.")
+                                              : i18n("Using the normal level right now.")
+                    MouseArea {
+                        id: hintArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.showDetails = !root.showDetails
+                    }
+                }
+
+                PlasmaComponents3.Label {
+                    visible: root.showDetails
+                    Layout.fillWidth: true
+                    opacity: 0.45
+                    font: Kirigami.Theme.smallFont
+                    wrapMode: Text.WordWrap
+                    text: i18n("Panel %1 · %2 windows · maximised %3 · touching %4 · show desktop %5 · now %6%",
+                               root.panelRoot ? i18n("found") : i18n("NOT found"),
+                               root.windowsSeen,
+                               root.windowMaximized ? i18n("yes") : i18n("no"),
+                               root.plasmaTouching ? i18n("yes") : i18n("no"),
+                               !showDesktopWatcher.item ? i18n("n/a") : (root.showingDesktop ? i18n("on") : i18n("off")),
+                               Math.round(root.currentOpacity * 100))
+                }
             }
         }
 
