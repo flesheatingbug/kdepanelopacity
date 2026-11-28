@@ -83,7 +83,7 @@ The front square of the icon fills to show the current opacity.
 | Controlled by this widget | On | Turn this off to hand control back to Plasma |
 | Opacity | 60% | The normal panel opacity |
 | Use a different opacity when a window is maximised | On | Switches to a second level when a maximised or fullscreen window is on the same screen, desktop and activity |
-| Also when a window touches the panel | On | Counts tiled or snapped windows whose edge reaches the panel (small tiling gaps are allowed) |
+| Also when a window touches the panel | On | Counts tiled or snapped windows whose edge reaches the panel, using Plasma's own "window touching" flag as well as the widget's check (small tiling gaps are allowed) |
 | When maximised | 100% | The opacity used while a window is maximised |
 | Turn off blur behind the panel | On | Removes the blur, and the background contrast effect, from behind the panel |
 | Scroll wheel step | 5% | How much one scroll notch changes the opacity |
@@ -119,6 +119,9 @@ The widget can only switch blur *off*. Blur needs the KWin **Blur** desktop effe
 
 **The maximised level doesn't switch**
 It only counts windows on the same screen as the panel, on the current virtual desktop and activity, and not minimised. For tiled windows, make sure **Also when a window touches the panel** is ticked. A window counts as touching if its edge is within about one line-height of the panel.
+
+**Checking what the widget sees**
+The popup's last line shows its status: whether it found the panel, how many windows it can see, and whether it thinks a window is maximised or touching the panel (Plasma's own flag). If the panel isn't changing when you expect, open the popup and check that line.
 
 **Seeing errors**
 Run this, then remove and re-add the widget:

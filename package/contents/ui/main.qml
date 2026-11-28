@@ -45,8 +45,13 @@ PlasmoidItem {
     readonly property bool iconShown: cfg.showIcon || editMode || expanded
 
     // --- Opacity state -----------------------------------------------------
+    // Our own check from the window list (maximised / fullscreen / edge near panel)
     property bool windowMaximized: false
-    readonly property bool usingMaximized: cfg.adaptive && windowMaximized
+    // Plasma's own flag (what its Adaptive mode uses); true when a window touches the panel
+    readonly property bool plasmaTouching: panelRoot !== null && panelRoot.touchingWindow === true
+    readonly property bool windowTrigger: windowMaximized || (cfg.includeTouching && plasmaTouching)
+    property int windowsSeen: 0
+    readonly property bool usingMaximized: cfg.adaptive && windowTrigger
     readonly property int targetPercent: usingMaximized ? cfg.maximizedOpacity : cfg.normalOpacity
     property real currentOpacity: targetPercent / 100
 
@@ -195,6 +200,12 @@ PlasmoidItem {
         running: root.controlling
         onTriggered: root.reassert()
     }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.controlling && root.cfg.adaptive
+        onTriggered: root.updateMaximized()
+    }
 
     function reassert() {
         if (!controlling || !panelRoot) {
@@ -277,6 +288,13 @@ PlasmoidItem {
 
         onDataChanged: root.updateMaximized()
         onCountChanged: root.updateMaximized()
+        onRowsInserted: root.updateMaximized()
+        onRowsRemoved: root.updateMaximized()
+        onModelReset: root.updateMaximized()
+        onLayoutChanged: root.updateMaximized()
+        onVirtualDesktopChanged: root.updateMaximized()
+        onActivityChanged: root.updateMaximized()
+        onScreenGeometryChanged: root.updateMaximized()
     }
 
     // True if the window's edge reaches the panel (tiled or snapped windows).
@@ -302,6 +320,7 @@ PlasmoidItem {
     }
 
     function updateMaximized() {
+        windowsSeen = tasksModel.count;
         if (!cfg.adaptive) {
             windowMaximized = false;
             return;
@@ -512,6 +531,19 @@ PlasmoidItem {
                 wrapMode: Text.WordWrap
                 text: root.usingMaximized ? i18n("A window is maximised or touching — using that level.")
                                           : i18n("Using the normal level right now.")
+            }
+
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                opacity: 0.45
+                font: Kirigami.Theme.smallFont
+                wrapMode: Text.WordWrap
+                text: i18n("Status: panel %1 · %2 windows · maximised %3 · touching %4 · now %5%",
+                           root.panelRoot ? i18n("found") : i18n("NOT found"),
+                           root.windowsSeen,
+                           root.windowMaximized ? i18n("yes") : i18n("no"),
+                           root.plasmaTouching ? i18n("yes") : i18n("no"),
+                           Math.round(root.currentOpacity * 100))
             }
         }
     }
