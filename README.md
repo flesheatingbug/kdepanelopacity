@@ -2,6 +2,8 @@
 
 # Panel Opacity for KDE Plasma 6
 
+🌐 **Website:** https://flesheatingbug.github.io/kdepanelopacity/
+
 ![Demo: the panel fades to opaque when windows tile against it, then the slider sets any level](docs/demo.gif)
 
 A small Plasma 6 widget that sets the opacity of the panel it sits on, anywhere from **0% (fully transparent)** to **100% (fully opaque)**. Plasma's own setting only offers Opaque, Translucent or Adaptive.
